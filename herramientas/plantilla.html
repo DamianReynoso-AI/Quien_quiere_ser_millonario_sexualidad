@@ -300,7 +300,7 @@ button{font:inherit;color:inherit;cursor:pointer}
         <li><b>¡Robo!</b> Si un equipo falla, antes de revelar la respuesta otro equipo puede intentar robarla y ganar un bono (la mitad de los puntos de esa pregunta).</li>
         <li>Al final gana el equipo con <b>más puntos</b> (escala + bonos de robo). ¡Hay premio!</li>
       </ol>
-      <p class="foot">Atajos del moderador: teclas A–D eligen, Enter confirma, M silencia los efectos, N apaga o prende la música. 🎛️ <b>Mesa de sonidos:</b> S la abre y las teclas 1–0, Q y W tocan pedo, bocina de payaso, fail, wah wah, bonk, abucheo, risa malvada, boing, boom, grillos, ba-dum-tss y aplausos. ¡Para rostear!</p>
+      <p class="foot">Atajos del moderador: teclas A–D eligen, Enter confirma, M silencia los efectos, N apaga o prende la música. 🎛️ <b>Mesa de sonidos:</b> S la abre y las teclas 1–0 y Q, W, E, R, T, Y, U, I tocan pedo, bocina de payaso, fail, wah wah, bonk, abucheo, risa malvada, boing, splat, grillos, ba-dum-tss, aplausos, beso, risas, grito, burla, ovación y pedo con risa. Casi todos son sonidos reales de Mixkit. ¡Para rostear!</p>
     </div>
   </div>
 </section>
@@ -344,7 +344,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 <canvas id="confetti"></canvas>
 <div class="overlay hidden" id="overlay"><div class="modal" id="modal"></div></div>
-<div class="mesa hidden" id="mesa"><div class="mesa-h">🎛️ Mesa de sonidos <small>1–0, Q, W · S</small></div><div class="mesa-g" id="mesaG"></div></div>
+<div class="mesa hidden" id="mesa"><div class="mesa-h">🎛️ Mesa de sonidos <small>1–0, Q–I · S</small></div><div class="mesa-g" id="mesaG"></div></div>
 <div class="corner"><button id="btnMesa" title="Mesa de sonidos (S)">🎛️</button><button id="btnMusic" title="Música (N)">🎵</button><button id="btnMute" title="Efectos de sonido (M)">🔊</button><button id="btnFull" title="Pantalla completa">⛶</button></div>
 
 <script>
@@ -389,14 +389,22 @@ function tone(freq, dur=.18, type="sine", vol=.12, when=0){
     o.connect(g).connect(AC.destination); o.start(t); o.stop(t+dur+.05);
   }catch(e){}
 }
+/* clip(k) toca un efecto real de Mixkit (ver herramientas/sonidos_mixkit.py); si no está, usa el tono sintético */
+function clip(k,vol=.9){
+  if(!sonido) return false;
+  try{ Mesa.cargar(); if(AC.state==="suspended") AC.resume(); }catch(e){ return false; }
+  if(!(window.SONIDOS||{})[k]) return false;
+  Mesa.listo.then(()=>{ const b=Mesa.buf[k]; if(!b) return; const s=AC.createBufferSource(), g=AC.createGain(); s.buffer=b; g.gain.value=vol; s.connect(g).connect(AC.destination); s.start(); });
+  return true;
+}
 const sfx = {
   pick(){tone(520,.12,"triangle")},
-  suspense(){[0,.5,1,1.5].forEach((w,i)=>tone(110+i*6,.45,"sawtooth",.05,w));},
-  ok(){[523,659,784,1047].forEach((f,i)=>tone(f,.25,"triangle",.14,i*.12));},
-  bad(){tone(180,.5,"sawtooth",.12);tone(140,.7,"sawtooth",.12,.25);},
+  suspense(){ if(!clip("redoble",.8)) [0,.5,1,1.5].forEach((w,i)=>tone(110+i*6,.45,"sawtooth",.05,w));},
+  ok(){ if(!clip("correcta")) [523,659,784,1047].forEach((f,i)=>tone(f,.25,"triangle",.14,i*.12));},
+  bad(){ if(!clip("incorrecta")){tone(180,.5,"sawtooth",.12);tone(140,.7,"sawtooth",.12,.25);}},
   life(){[880,660,990].forEach((f,i)=>tone(f,.12,"square",.06,i*.08));},
   tick(){tone(1200,.05,"square",.04)},
-  win(){[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.3,"triangle",.14,i*.14));},
+  win(){ if(!clip("victoria")) [523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.3,"triangle",.14,i*.14));},
 };
 
 
@@ -456,20 +464,21 @@ function toggleMusica(){
 $("#btnMusic").onclick=toggleMusica;
 
 /* ================= mesa de sonidos =================
-   Efectos originales sintetizados con herramientas/sonidos.py (incrustados al final del archivo).
+   Efectos reales de Mixkit (licencia gratuita, ver herramientas/sonidos_mixkit.py), incrustados al final del archivo.
    Suenan aunque los efectos automáticos estén silenciados, porque los dispara el moderador. */
 const MESA=[
-  ["pedo","💩","Pedo",.55],["payaso","🤡","Payaso",.3],["silbato","📉","Fail",.42],["trombon","🎺","Wah wah",.5],["bonk","🔨","Bonk",1],["abucheo","👎","Buuu",1],
-  ["risa","😈","Muajaja",1.1],["boing","🤸","Boing",.7],["boom","💥","Boom",.7],["grillos","🦗","Grillos",.9],["badum","🥁","Ba-dum",1.1],["aplausos","👏","Aplausos",1],
+  ["pedo","💩","Pedo",1],["payaso","🤡","Payaso",1],["silbato","📉","Fail",1],["trombon","🎺","Wah wah",.5],["bonk","🔨","Bonk",1],["abucheo","👎","Buuu",1],
+  ["risa","😈","Muajaja",1],["boing","🤸","Boing",1],["boom","🍅","Splat",1],["grillos","🦗","Grillos",.9],["badum","🥁","Ba-dum",1],["aplausos","👏","Aplausos",1],
+  ["beso","😘","Muak",1],["carcajada","🤣","Risas",1],["grito","😱","Aaah",1],["burla","🐒","Burla",1],["ovacion","🎉","Ovación",1],["pedorisa","🙊","Pedorisa",1],
 ];
-const TECLA_MESA=["1","2","3","4","5","6","7","8","9","0","Q","W"];
+const TECLA_MESA=["1","2","3","4","5","6","7","8","9","0","Q","W","E","R","T","Y","U","I"];
 const Mesa={
   buf:{}, listo:null,
   cargar(){
     if(this.listo) return this.listo;
     AC = AC || new (window.AudioContext||window.webkitAudioContext)();
     const datos=window.SONIDOS||{};
-    this.listo=Promise.all(MESA.map(([k])=>new Promise(res=>{
+    this.listo=Promise.all(Object.keys(datos).map(k=>new Promise(res=>{
       if(!datos[k]) return res();
       const bin=atob(datos[k]), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
       try{ AC.decodeAudioData(u.buffer,x=>{this.buf[k]=x;res();},()=>res()); }catch(e){res();}
@@ -885,7 +894,7 @@ initInicio();
 </script>
 <script>/* pistas de música (WAV en base64, generadas por herramientas/musica.py) */
 var MUSICA=/*__MUSICA__*/{};</script>
-<script>/* efectos de la mesa de sonidos (WAV en base64, generados por herramientas/sonidos.py) */
+<script>/* efectos de sonido (MP3 en base64, de Mixkit; ver herramientas/sonidos_mixkit.py) */
 var SONIDOS=/*__SONIDOS__*/{};</script>
 </body>
 </html>
